@@ -1,4 +1,6 @@
-﻿namespace remarket_backend.Models
+﻿using System.Text.Json.Serialization;
+
+namespace remarket_backend.Models
 {
     public class ApiResponse<T>
     {
@@ -51,9 +53,17 @@
 
         // for pagination
 
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? TotalRecords { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? TotalPages { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? PageSize { get; set; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public int? CurrentPage { get; set; }
     }
     

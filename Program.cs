@@ -78,6 +78,7 @@ app.UseRouting();
 app.UseCors("AllowAll");
 
 app.UseAuthentication();//Ckeck Token
+app.UseMiddleware<TokenBlacklistMiddleware>();
 app.UseAuthorization();//Check Permession
 
 app.MapControllers();

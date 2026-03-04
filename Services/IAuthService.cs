@@ -12,7 +12,9 @@ namespace remarket_backend.Services
 
         // Token Management
         Task<ApiResponse<object>> RefreshAccessToken(string refreshToken);
-        Task<ApiResponse<object>> Logout(string refreshToken, string endpoint);
+        Task<ApiResponse<object>> Logout(string accessToken,string refreshToken, string endpoint);
+
+        Task<bool> IsTokenBlacklisted(string accessToken);
 
         // OTP & Verification
         Task<ApiResponse<string>> VerifyEmail(string email, string otp);

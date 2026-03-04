@@ -1,15 +1,16 @@
-﻿using MailKit.Net.Smtp;
+﻿using Google.Apis.Auth;
+using MailKit.Net.Smtp;
+using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using MimeKit;
 using MySql.Data.MySqlClient;
 using remarket_backend.DTO;
 using remarket_backend.Models;
+using System;
 using System.Data;
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Google.Apis.Auth;
-using Microsoft.Extensions.Configuration;
 
 namespace remarket_backend.Services
 {
@@ -528,27 +529,45 @@ namespace remarket_backend.Services
             return $"uploads/{subFolder}/{fileName}";
         }
 
-        public async Task<ApiResponse<object>> Logout(string refreshToken, string endpoint)
+
+        public async Task<ApiResponse<object>> Logout(string accessToken, string refreshToken, string endpoint)
         {
             using var conn = new MySqlConnection(_connString);
             await conn.OpenAsync();
 
-            string deleteSql = "DELETE FROM user_refresh_tokens WHERE token = @token";
+
+            string deleteSql = "DELETE FROM user_refresh_tokens WHERE token = @rToken";
             using var delCmd = new MySqlCommand(deleteSql, conn);
-            delCmd.Parameters.AddWithValue("@token", refreshToken);
-            int rowsAffected = await delCmd.ExecuteNonQueryAsync();
+            delCmd.Parameters.AddWithValue("@rToken", refreshToken);
+            await delCmd.ExecuteNonQueryAsync();
 
-            if (rowsAffected == 0)
-            {
-                return new ApiResponse<object>(false, "Logout failed or session already expired.", null,
-                    new ApiError { Code = "INVALID_SESSION", Details = "Token not found." },
-                    new ApiMeta { Endpoint = endpoint, Timestamp = DateTime.UtcNow });
-            }
 
-            return new ApiResponse<object>(true, "Successfully logged out.", null, null,
+            string blacklistSql = "INSERT INTO blacklisted_tokens (token, expiry_date) VALUES (@aToken, @expiry)";
+            using var blackCmd = new MySqlCommand(blacklistSql, conn);
+            blackCmd.Parameters.AddWithValue("@aToken", accessToken);
+
+            //imeZoneInfo mmZone = TimeZoneInfo.FindSystemTimeZoneById("Myanmar Standard Time");
+            //DateTime mmTime = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, mmZone);
+
+            blackCmd.Parameters.AddWithValue("@expiry", DateTime.Now.AddMinutes(15));
+            await blackCmd.ExecuteNonQueryAsync();
+
+            return new ApiResponse<object>(true, "logged out Successfully", null, null,
                 new ApiMeta { Endpoint = endpoint, Timestamp = DateTime.UtcNow });
         }
 
-       
+        public async Task<bool> IsTokenBlacklisted(string accessToken)
+        {
+            using var conn = new MySqlConnection(_connString);
+            await conn.OpenAsync();
+
+            string sql = "SELECT COUNT(*) FROM blacklisted_tokens WHERE token = @token AND expiry_date > @now";
+            using var cmd = new MySqlCommand(sql, conn);
+            cmd.Parameters.AddWithValue("@token", accessToken);
+            cmd.Parameters.AddWithValue("@now", DateTime.UtcNow);
+
+            return Convert.ToInt32(await cmd.ExecuteScalarAsync()) > 0;
+        }
+
     }
 }

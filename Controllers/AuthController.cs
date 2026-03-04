@@ -124,6 +124,16 @@ public class AuthController : ControllerBase
         // Endpoint path 
         string currentEndpoint = "/api/auth/logout/";
 
+
+        string authHeader = Request.Headers["Authorization"];
+
+        // ၂။ Token ကို Extract လုပ်ပြီး variable တစ်ခုထဲ သိမ်းမယ်
+        string accessToken = null;
+
+        if (!string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer "))
+        {
+            accessToken = authHeader.Substring(7);
+        }
         if (string.IsNullOrEmpty(request.RefreshToken))
         {
             return BadRequest(new ApiResponse<object>
@@ -135,7 +145,7 @@ public class AuthController : ControllerBase
             });
         }
 
-        var result = await _authService.Logout(request.RefreshToken, currentEndpoint);
+        var result = await _authService.Logout(accessToken,request.RefreshToken, currentEndpoint);
 
         return result.Success ? Ok(result) : BadRequest(result);
     }
